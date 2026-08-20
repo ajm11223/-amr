@@ -1,0 +1,53 @@
+roboclaw_mecanum_node:
+  ros__parameters:
+    # udev 룰(99-amr-usb.rules)이 보드 시리얼 RCLEFT12/RCRIGHT12 기준으로
+    # 심링크를 만든다. ttyACM 열거 순서가 바뀌어도 좌우가 안 뒤집힌다.
+    left_port: /dev/roboclaw_left
+    right_port: /dev/roboclaw_right
+
+    baudrate: 115200
+    serial_timeout_s: 0.01
+    require_ack: true
+    mock_mode: false
+
+    # Packet serial address. RoboClaw factory default is usually 0x80, decimal 128.
+    # These boards are on separate serial ports, so they can both use 128.
+    left_address: 128
+    right_address: 129
+
+    # Measure these on the actual robot before driving on the floor.
+    wheel_radius_m: 0.04
+    wheel_base_m: 0.19
+    robot_width_m: 0.21
+
+    # RoboClaw SpeedM1/SpeedM2 receives encoder counts per second.
+    # 2026-08-18 실측: 네 바퀴를 손으로 10회전씩 돌려 카운트 델타를 쟀다.
+    # 1320 counts/rev (= 44 counts x 30:1 기어비), 바퀴 간 편차 0.27% 로
+    # 스칼라 하나면 충분. 1320 / 2pi = 210.08
+    qpps_per_rad_per_sec: 210.08
+    max_wheel_rad_per_sec: 8.0
+    cmd_timeout_s: 0.5
+    battery_publish_rate_hz: 1.0
+    # 누적 엔코더 읽기 실패율을 이 주기로 경고한다. 실패 샘플은 0 대신
+    # 채널별 마지막 정상 속도를 유지한다. 0 이하이면 통계 경고를 끈다.
+    feedback_report_period_s: 5.0
+
+    publish_tf: true
+    odom_frame_id: odom
+    # Must be base_footprint: the URDF already provides the fixed
+    # base_footprint -> base_link joint, and a TF frame cannot have two
+    # parents (odom -> base_link would break the tree in RViz).
+    base_frame_id: base_footprint
+
+    # Set any wheel to -1.0 if it spins opposite to the expected direction.
+    invert_front_left: 1.0
+    invert_front_right: 1.0
+    invert_rear_left: 1.0
+    invert_rear_right: 1.0
+
+    # Map logical wheel names to the physical RoboClaw output.
+    # Valid outputs: left_m1, left_m2, right_m1, right_m2.
+    front_left_output: left_m2
+    front_right_output: right_m1
+    rear_left_output: left_m1
+    rear_right_output: right_m2

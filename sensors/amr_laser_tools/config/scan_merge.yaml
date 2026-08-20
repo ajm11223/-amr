@@ -1,0 +1,20 @@
+dual_scan_merger:
+  ros__parameters:
+    input_topics: ["/scan_front", "/scan_rear"]
+
+    # 각 입력의 담당 방위각 섹터(base_link 기준, 도).
+    # [front_min, front_max, rear_min, rear_max]
+    # 앞/뒤 360° 라이다가 서로·차체를 인식하지 않도록 반원씩 분담(약간 겹침).
+    #   front = [-95, 95]  전방 반원(양옆 5° 여유)
+    #   rear  = [85, -85]  후방 반원(랩어라운드, 양옆 5° 겹침 → 측면 사각 방지)
+    # ※실제 값은 RViz에서 /scan 을 보며 상대 라이다/차체가 유령장애물로
+    #   찍히지 않는지 확인 후 미세조정할 것.
+    input_sectors_deg: [-95.0, 95.0, 85.0, -85.0]
+
+    target_frame: "base_scan"     # base_link 중심·라이다 높이(0.1778) 프레임(URDF). 병합스캔 Z 정합.
+    output_topic: "/scan"
+
+    angle_increment_deg: 0.5     # 출력 해상도 (720개 빈)
+    range_min: 0.15              # 이보다 가까운 반사(차체 등) 제거
+    range_max: 30.0              # RPLiDAR S2 최대거리
+    publish_rate_hz: 12.0        # 라이다 10Hz보다 약간 높게

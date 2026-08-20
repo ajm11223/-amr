@@ -1,0 +1,53 @@
+# robot_localization EKF 설정 — 이슈 C 보강(측위 부트스트랩)
+#
+# 목적: IMU + 휠 오도메트리를 융합해 SLAM 없이도 매끄러운 임시 pose 생성.
+#       => odom -> base_link TF를 발행(연속·고주파). map -> odom 보정은 SLAM(slam_toolbox) 담당.
+#
+# 좌표계 계층: map --(SLAM)--> odom --(이 EKF)--> base_link
+#
+# config 배열 순서(15개): [x, y, z,  roll, pitch, yaw,  vx, vy, vz,  vroll, vpitch, vyaw,  ax, ay, az]
+# 산업용 AMR은 평면 주행 → two_d_mode: true (z·roll·pitch 자동 0 고정).
+
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0             # EKF 출력 주기(Hz)
+    sensor_timeout: 0.1         # 센서 입력 끊김 허용 시간(s)
+    two_d_mode: true            # 평면 주행 가정
+    publish_tf: true            # odom->base_link TF 발행
+    publish_acceleration: false
+
+    # 좌표계 정의
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom           # odom에 융합 => 연속·국소 추정치(SLAM 점프와 분리)
+
+    # ── 입력 1: 휠 오도메트리 — 이동 담당(x, y, vx, vy) ──
+    # 메카넘 바퀴는 회전 슬립이 커 yaw 오도메트리가 부정확 => yaw/vyaw는 odom에서 빼고
+    # gyro(imu0)가 담당. odom은 이동(위치·병진속도)만 제공. (imu와 동시 융합)
+    odom0: /odom
+    odom0_config: [true,  true,  false,
+                   false, false, false,
+                   true,  true,  false,
+                   false, false, false,
+                   false, false, false]
+    odom0_differential: false   # 절대값 사용(누적차분 아님)
+    odom0_relative: false
+    odom0_queue_size: 10
+
+    # ── 입력 2: D455 내장 IMU (/camera/imu) ──
+    # D455 IMU는 gyro(각속도)+accel(가속도)만 제공, 절대 자세(orientation) 없음.
+    # => yaw 각속도(vyaw)만 융합. orientation·accel은 미사용(자세추정은 odom+gyro 적분).
+    imu0: /camera/imu
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]
+    imu0_differential: false
+    imu0_relative: false
+    imu0_queue_size: 10
+    imu0_remove_gravitational_acceleration: true
+
+    # process_noise_covariance / initial_estimate_covariance 는 기본값 사용.
+    # 실제 IMU 데이터 확보 후 튜닝 예정(현재는 sim 기본값).
